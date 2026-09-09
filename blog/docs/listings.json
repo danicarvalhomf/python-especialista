@@ -2,6 +2,7 @@
   {
     "listing": "/index.html",
     "items": [
+      "/posts/005-pipeline-ml/index.html",
       "/posts/004-objeto-ecossistema/index.html",
       "/posts/003-docker-container/index.html",
       "/posts/002-docker-python/index.html",
@@ -11,6 +12,7 @@
   {
     "listing": "/posts.html",
     "items": [
+      "/posts/005-pipeline-ml/index.html",
       "/posts/004-objeto-ecossistema/index.html",
       "/posts/003-docker-container/index.html",
       "/posts/002-docker-python/index.html",

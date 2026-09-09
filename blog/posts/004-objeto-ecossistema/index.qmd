@@ -117,23 +117,7 @@ Assim, o valor do sistema não está apenas em cada tecnologia empregada, mas ta
 
 Este laboratório representa uma implementação específica desse ecossistema. Nos próximos artigos, cada componente será analisado individualmente, preservando a compreensão de que seu significado emerge das relações estabelecidas com os demais elementos da arquitetura.
 
-Nos próximos posts pretendo abordar a série:
-
-Parte 1 - Estrutura do projeto e arquitetura.
-
-Parte 2 - Ingestão de dados com SQLAlchemy.
-
-Parte 3 - Feature Engineering.
-
-Parte 4 - Treinamento do modelo.
-
-Parte 5 - API REST com FastAPI.
-
-Parte 6 - Testes automatizados com Pytest.
-
-Parte 7 - Docker Compose e ambiente reproduzível.
-
-Parte 8 - Dashboard de monitoramento com Vizro.
+No [próximo post](/blog/posts/005-pipeline-ml/) apresentarei os passos técnicos seguidos. Visite o repositório do labs, baixe e execute o projeto para reproduzir o fluxo completo de Machine Learning. Disponível em: [https://github.com/danicarvalhomf/python-especialista/tree/main/labs/lab-bike-demand-mlops](https://github.com/danicarvalhomf/python-especialista/tree/main/labs/lab-bike-demand-mlops)
 
 
 ## Referência
