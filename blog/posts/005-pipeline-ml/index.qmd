@@ -1,6 +1,6 @@
 ---
 title: "Do dataset ao dashboard: construindo uma pipeline de Machine Learning ponta a ponta"
-date: today
+date: 2026-08-31
 author: "Daniela Carvalho"
 categories:
   - python

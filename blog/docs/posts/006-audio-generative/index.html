@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.38">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Daniela Carvalho">
+<meta name="dcterms.date" content="2026-09-09">
+<meta name="description" content="Processo de criação dos áudios que são utilizados no app Volto Já!">
+
+<title>Do sinal ao earcon: experimentando áudio generativo com Python – Engenharia dos Fluxos</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-0a6b7249c26820e032cb0bd839ff02b1.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-15634bcf2e68342d4ad2dfa704d543f6.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-c0b644deb189193455ec68b0ea761b3a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-fc60611a3d478e2f1b2512a3600de400.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-c0b644deb189193455ec68b0ea761b3a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script async="" src="https://www.googletagmanager.com/gtag/js?id=G-H2WW8TV4X8"></script>
+
+<script type="text/javascript">
+
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-H2WW8TV4X8', { 'anonymize_ip': true});
+</script>
+
+
+<link rel="stylesheet" href="../../styles.css">
+<meta property="og:title" content="Do sinal ao earcon: experimentando áudio generativo com Python – Engenharia dos Fluxos">
+<meta property="og:description" content="Processo de criação dos áudios que são utilizados no app Volto Já!">
+<meta property="og:site_name" content="Engenharia dos Fluxos">
+<meta name="twitter:title" content="Do sinal ao earcon: experimentando áudio generativo com Python – Engenharia dos Fluxos">
+<meta name="twitter:description" content="Processo de criação dos áudios que são utilizados no app Volto Já!">
+<meta name="twitter:card" content="summary">
+</head>
+
+<body class="nav-fixed quarto-light"><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+      // Hack to workaround the fact that safari doesn't
+      // properly recolor the scrollbar when toggling (#1455)
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        window.scrollTo(0, 1);
+        setTimeout(() => {
+          window.scrollTo(0, 0);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const darkModeDefault = authorPrefersDark;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../index.html">
+    <span class="navbar-title">Engenharia dos Fluxos</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../posts.html"> 
+<span class="menu-text">Artigos</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../about.html"> 
+<span class="menu-text">Sobre</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode"><i class="bi"></i></a>
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#estrutura-do-laboratório" id="toc-estrutura-do-laboratório" class="nav-link active" data-scroll-target="#estrutura-do-laboratório">1. Estrutura do laboratório</a></li>
+  <li><a href="#bibliotecas-utilizadas" id="toc-bibliotecas-utilizadas" class="nav-link" data-scroll-target="#bibliotecas-utilizadas">2. Bibliotecas utilizadas</a></li>
+  <li><a href="#o-primeiro-sinal-uma-senoide-de-440-hz" id="toc-o-primeiro-sinal-uma-senoide-de-440-hz" class="nav-link" data-scroll-target="#o-primeiro-sinal-uma-senoide-de-440-hz">3. O primeiro sinal: uma senoide de 440 Hz</a></li>
+  <li><a href="#quando-não-ouvir-não-significa-não-existir" id="toc-quando-não-ouvir-não-significa-não-existir" class="nav-link" data-scroll-target="#quando-não-ouvir-não-significa-não-existir">4. Quando “não ouvir” não significa “não existir”</a></li>
+  <li><a href="#do-tom-ao-evento-sonoro-trabalhando-com-envelopes" id="toc-do-tom-ao-evento-sonoro-trabalhando-com-envelopes" class="nav-link" data-scroll-target="#do-tom-ao-evento-sonoro-trabalhando-com-envelopes">5. Do tom ao evento sonoro: trabalhando com envelopes</a></li>
+  <li><a href="#o-primeiro-earcon-conclusão-do-temporizador" id="toc-o-primeiro-earcon-conclusão-do-temporizador" class="nav-link" data-scroll-target="#o-primeiro-earcon-conclusão-do-temporizador">6. O primeiro earcon: conclusão do temporizador</a></li>
+  <li><a href="#sun-e-cloud-uma-mesma-função-duas-identidades" id="toc-sun-e-cloud-uma-mesma-função-duas-identidades" class="nav-link" data-scroll-target="#sun-e-cloud-uma-mesma-função-duas-identidades">7. Sun e Cloud: uma mesma função, duas identidades</a></li>
+  <li><a href="#um-segundo-problema-o-som-da-interação" id="toc-um-segundo-problema-o-som-da-interação" class="nav-link" data-scroll-target="#um-segundo-problema-o-som-da-interação">8. Um segundo problema: o som da interação</a></li>
+  <li><a href="#tentando-produzir-uma-pequena-onda" id="toc-tentando-produzir-uma-pequena-onda" class="nav-link" data-scroll-target="#tentando-produzir-uma-pequena-onda">9. Tentando produzir uma pequena onda</a></li>
+  <li><a href="#uma-tentativa-tonal-de-produzir-o-plaaack" id="toc-uma-tentativa-tonal-de-produzir-o-plaaack" class="nav-link" data-scroll-target="#uma-tentativa-tonal-de-produzir-o-plaaack">10. Uma tentativa tonal de produzir o “plaaack”</a></li>
+  <li><a href="#do-conceito-abstrato-para-uma-referência-material" id="toc-do-conceito-abstrato-para-uma-referência-material" class="nav-link" data-scroll-target="#do-conceito-abstrato-para-uma-referência-material">11. Do conceito abstrato para uma referência material</a></li>
+  <li><a href="#a-primeira-identidade-sonora" id="toc-a-primeira-identidade-sonora" class="nav-link" data-scroll-target="#a-primeira-identidade-sonora">12. A primeira identidade sonora</a></li>
+  <li><a href="#testando-áudio-generativo-com-pytest" id="toc-testando-áudio-generativo-com-pytest" class="nav-link" data-scroll-target="#testando-áudio-generativo-com-pytest">13. Testando áudio generativo com Pytest</a></li>
+  <li><a href="#validação-técnica-e-avaliação-perceptiva" id="toc-validação-técnica-e-avaliação-perceptiva" class="nav-link" data-scroll-target="#validação-técnica-e-avaliação-perceptiva">14. Validação técnica e avaliação perceptiva</a></li>
+  <li><a href="#do-áudio-generativo-ao-design-sonoro-procedural" id="toc-do-áudio-generativo-ao-design-sonoro-procedural" class="nav-link" data-scroll-target="#do-áudio-generativo-ao-design-sonoro-procedural">15. Do áudio generativo ao design sonoro procedural</a></li>
+  <li><a href="#um-artefato-computacional-e-comunicacional" id="toc-um-artefato-computacional-e-comunicacional" class="nav-link" data-scroll-target="#um-artefato-computacional-e-comunicacional">16. Um artefato computacional e comunicacional</a></li>
+  <li><a href="#reproduzindo-o-laboratório" id="toc-reproduzindo-o-laboratório" class="nav-link" data-scroll-target="#reproduzindo-o-laboratório">Reproduzindo o laboratório</a></li>
+  <li><a href="#para-conhecer-mais-sobre-áudio-digital" id="toc-para-conhecer-mais-sobre-áudio-digital" class="nav-link" data-scroll-target="#para-conhecer-mais-sobre-áudio-digital">Para conhecer mais sobre áudio digital</a></li>
+  <li><a href="#uso-do-áudio-generativo" id="toc-uso-do-áudio-generativo" class="nav-link" data-scroll-target="#uso-do-áudio-generativo">Uso do áudio generativo</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Do sinal ao earcon: experimentando áudio generativo com Python</h1>
+  <div class="quarto-categories">
+    <div class="quarto-category">python</div>
+    <div class="quarto-category">Áudio</div>
+    <div class="quarto-category">Áudio Generativo</div>
+    <div class="quarto-category">Processamento de Sinais</div>
+    <div class="quarto-category">NumPY</div>
+    <div class="quarto-category">SciPy</div>
+  </div>
+  </div>
+
+<div>
+  <div class="description">
+    Processo de criação dos áudios que são utilizados no app Volto Já!
+  </div>
+</div>
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Daniela Carvalho </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">September 9, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>Depois de trabalhar com pipelines de dados e Machine Learning, este laboratório parte de outro tipo de problema computacional: <strong>como transformar uma intenção comunicacional em um pequeno artefato sonoro gerado por código?</strong></p>
+<p>O estudo de caso surgiu durante o desenvolvimento do <strong>Volto Já!</strong>, um aplicativo que utiliza um temporizador lúdico para representar para uma criança o período em que ela deverá aguardar o retorno de seu responsável.</p>
+<p>Além dos elementos visuais, o aplicativo precisava de uma identidade sonora coerente com essa proposta.</p>
+<p>O problema não era simplesmente adicionar sons à interface.</p>
+<p>Era necessário pensar em sons que fossem breves, reconhecíveis e funcionais, mas que não fossem abruptos, excessivamente agudos ou estimulantes. Como o aplicativo possui dois temas visuais — <strong>Sun</strong> e <strong>Cloud</strong> — surgiu também a possibilidade de transportar parte dessa diferenciação para o domínio sonoro.</p>
+<p>Em vez de procurar arquivos de áudio prontos, optei por desenvolver esses elementos de maneira procedural utilizando Python.</p>
+<p>O objetivo deste laboratório passou a ser, portanto, experimentar a construção de <strong>earcons gerados computacionalmente</strong>.</p>
+<p>O termo <em>earcon</em> foi formado em inglês por analogia a <em>icon</em> (ícone), substituindo a referência visual implícita no termo pelo ear (ouvido). A palavra designa, portanto, uma espécie de “ícone para o ouvido”: enquanto um ícone comunica visualmente uma ação, estado ou significado em uma interface, um earcon utiliza um breve elemento sonoro para desempenhar função semelhante. Assim, um som pode indicar que uma ação foi executada, que um processo terminou ou que determinado evento ocorreu. Mais do que ornamentação, o earcon integra a linguagem da interface, construindo significado pela associação entre som, evento e contexto de interação.</p>
+<p>O processo acabou mostrando que gerar um sinal tecnicamente correto é apenas uma parte do problema.</p>
+<pre class="text"><code>Intenção comunicacional
+          ↓
+Referência sonora
+          ↓
+Parâmetros
+          ↓
+Síntese procedural
+          ↓
+Processamento do sinal
+          ↓
+Arquivo WAV
+          ↓
+Validação técnica
+          ↓
+Escuta
+          ↓
+Avaliação perceptiva
+          ↓
+     ┌────┴────┐
+     │         │
+  adequado   inadequado
+     │         │
+     ↓         └──────→ nova iteração
+ Earcon v01</code></pre>
+<section id="estrutura-do-laboratório" class="level2">
+<h2 class="anchored" data-anchor-id="estrutura-do-laboratório">1. Estrutura do laboratório</h2>
+<p>O laboratório foi criado dentro do repositório <a href="https://github.com/danicarvalhomf/python-especialista/tree/main/labs/lab-generative-audio"><strong>Python Especialista</strong></a>, mantendo a organização dos experimentos anteriores.</p>
+<pre class="text"><code>labs/
+└── lab-generative-audio/</code></pre>
+<p>O projeto utiliza <code>uv</code> para gerenciamento do ambiente Python e das dependências.</p>
+<p>Sua estrutura evoluiu para:</p>
+<pre class="text"><code>lab-generative-audio/
+├── outputs/
+│   └── earcons/
+│       ├── cloud/
+│       │   └── completion_v01.wav
+│       ├── sun/
+│       │   └── completion_v01.wav
+│       └── ui/
+│           └── button_press_v01.wav
+│
+├── src/
+│   └── lab_generative_audio/
+│       ├── __init__.py
+│       ├── synthesis.py
+│       └── earcons/
+│           ├── __init__.py
+│           ├── completion.py
+│           └── interaction.py
+│
+├── tests/
+│   ├── test_completion_earcon.py
+│   └── test_synthesis.py
+│
+├── main.py
+├── pyproject.toml
+├── README.md
+└── uv.lock</code></pre>
+<p>A estrutura separa três responsabilidades.</p>
+<p>O arquivo <code>synthesis.py</code> concentra as primitivas utilizadas para a geração e processamento dos sinais.</p>
+<p>O diretório <code>earcons/</code> contém as regras utilizadas para transformar essas primitivas em elementos sonoros associados a eventos da interface.</p>
+<p>Já <code>outputs/</code> recebe os artefatos WAV produzidos pelo código.</p>
+<p>Assim, o arquivo de áudio não é simplesmente um recurso incorporado ao projeto.</p>
+<p>Ele é o resultado de um processo:</p>
+<pre class="text"><code>Código
+  ↓
+Parâmetros
+  ↓
+Síntese
+  ↓
+Processamento
+  ↓
+WAV</code></pre>
+<p>Essa característica permite modificar a identidade sonora alterando parâmetros e algoritmos, mantendo o processo que a produziu documentado e reproduzível.</p>
+</section>
+<section id="bibliotecas-utilizadas" class="level2">
+<h2 class="anchored" data-anchor-id="bibliotecas-utilizadas">2. Bibliotecas utilizadas</h2>
+<p>As principais bibliotecas utilizadas no laboratório foram:</p>
+<pre class="text"><code>NumPy
+SciPy
+Matplotlib
+Pytest</code></pre>
+<p>O <strong>NumPy</strong> fornece as estruturas numéricas utilizadas para representar e manipular as amostras dos sinais.</p>
+<p>O <strong>SciPy</strong> complementa esse processamento com recursos como filtros e escrita dos arquivos WAV.</p>
+<p>O <strong>Matplotlib</strong> pode ser utilizado para observar graficamente os sinais gerados.</p>
+<p>O <strong>Pytest</strong> foi incorporado para validar programaticamente algumas propriedades dos sinais e das funções de síntese.</p>
+<p>A frequência de amostragem adotada foi:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>SAMPLE_RATE <span class="op">=</span> <span class="dv">44_100</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Isso significa que cada segundo de áudio é representado por 44.100 amostras. O que popularmente se chamava de “qualidade de CD” para alta qualidade sonora.</p>
+<p>Antes de desenvolver qualquer earcon, entretanto, era necessário verificar se essa cadeia básica de geração estava funcionando.</p>
+</section>
+<section id="o-primeiro-sinal-uma-senoide-de-440-hz" class="level2">
+<h2 class="anchored" data-anchor-id="o-primeiro-sinal-uma-senoide-de-440-hz">3. O primeiro sinal: uma senoide de 440 Hz</h2>
+<p>O primeiro experimento foi propositalmente simples.</p>
+<p>Foi criada uma função capaz de gerar uma onda senoidal:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> sine_tone(</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    frequency,</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    duration,</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    amplitude<span class="op">=</span><span class="fl">0.3</span>,</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>):</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    ...</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Para validar o funcionamento, gerei uma senoide de <strong>440 Hz</strong>.</p>
+<p>O resultado foi salvo como:</p>
+<pre class="text"><code>outputs/earcons/test_440hz.wav</code></pre>
+<p>A intenção ainda não era criar um elemento de interface.</p>
+<p>Esse primeiro experimento permitia verificar uma cadeia muito mais fundamental:</p>
+<pre class="text"><code>frequência + duração + amplitude
+              ↓
+            NumPy
+              ↓
+        sinal digital
+              ↓
+             PCM
+              ↓
+             WAV</code></pre>
+<p>Foi nessa etapa que apareceu o primeiro problema do laboratório.</p>
+</section>
+<section id="quando-não-ouvir-não-significa-não-existir" class="level2">
+<h2 class="anchored" data-anchor-id="quando-não-ouvir-não-significa-não-existir">4. Quando “não ouvir” não significa “não existir”</h2>
+<p>Ao tentar reproduzir o arquivo pelo preview do ambiente de desenvolvimento, inicialmente tive a impressão de que nenhum som havia sido produzido.</p>
+<p>Seria fácil interpretar isso como um problema no algoritmo de síntese.</p>
+<p>Antes de alterar o código, entretanto, examinei o arquivo gerado.</p>
+<p>O sinal apresentava aproximadamente:</p>
+<pre class="text"><code>sample rate: 44100 Hz
+samples:     44100
+min:         -9830
+max:          9830
+RMS:          ~6714.8</code></pre>
+<p>O arquivo também foi identificado corretamente como:</p>
+<pre class="text"><code>RIFF WAVE
+PCM 16-bit
+mono
+44100 Hz</code></pre>
+<p>Portanto, havia um sinal.</p>
+<p>A reprodução diretamente pelo sistema operacional confirmou o resultado:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">aplay</span> outputs/earcons/test_440hz.wav</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>A senoide estava audível.</p>
+<p>O problema não estava na geração do áudio, mas na forma como o arquivo estava sendo reproduzido no ambiente.</p>
+<p>Esse pequeno problema introduziu uma distinção que se tornou recorrente durante o laboratório:</p>
+<blockquote class="blockquote">
+<p>um problema percebido durante a escuta não necessariamente corresponde a um problema no sinal ou no algoritmo que o produziu.</p>
+</blockquote>
+<p>Era necessário separar <strong>validação técnica</strong> de <strong>avaliação perceptiva</strong>.</p>
+</section>
+<section id="do-tom-ao-evento-sonoro-trabalhando-com-envelopes" class="level2">
+<h2 class="anchored" data-anchor-id="do-tom-ao-evento-sonoro-trabalhando-com-envelopes">5. Do tom ao evento sonoro: trabalhando com envelopes</h2>
+<p>Uma senoide contínua ainda está distante de um som adequado para uma interface.</p>
+<p>Para que um sinal seja percebido como um pequeno evento sonoro, é necessário controlar também a evolução de sua amplitude no tempo.</p>
+<p>Foi então criada uma função para aplicação de envelope:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>apply_envelope(...)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>De maneira simplificada:</p>
+<pre class="text"><code>Amplitude
+   ▲
+   │       /──────\
+   │      /        \
+   │     /          \
+   │    /            \
+   └────────────────────► tempo
+       attack       release</code></pre>
+<p>O <code>attack</code> controla como o som aparece.</p>
+<p>O <code>release</code> controla como ele desaparece.</p>
+<p>Essas transições são importantes porque iniciar ou interromper uma forma de onda abruptamente pode introduzir uma percepção excessivamente mecânica ou pequenos clicks.</p>
+<p>Nesse momento, o laboratório começava a deixar de tratar apenas da <strong>geração de sinais</strong> para trabalhar também com <strong>design sonoro procedural</strong>.</p>
+</section>
+<section id="o-primeiro-earcon-conclusão-do-temporizador" class="level2">
+<h2 class="anchored" data-anchor-id="o-primeiro-earcon-conclusão-do-temporizador">6. O primeiro earcon: conclusão do temporizador</h2>
+<p>Com as primitivas básicas funcionando, passei ao primeiro evento real do aplicativo.</p>
+<p>O evento escolhido foi:</p>
+<blockquote class="blockquote">
+<p>o temporizador terminou.</p>
+</blockquote>
+<p>Foi criado um módulo específico:</p>
+<pre class="text"><code>src/lab_generative_audio/earcons/completion.py</code></pre>
+<p>A ideia era utilizar relações entre frequências para produzir um evento breve com sensação de conclusão.</p>
+<p>Entre os experimentos realizados, uma relação mostrou-se adequada para o tema <strong>Sun</strong>:</p>
+<pre class="text"><code>C5 → E5</code></pre>
+<p>O resultado passou a ser gerado em:</p>
+<pre class="text"><code>outputs/earcons/sun/completion_v01.wav</code></pre>
+<p>A sequência ascendente produziu uma sensação mais clara e resolutiva, coerente com a atmosfera visual do tema.</p>
+<p>Mas o aplicativo possuía ainda uma segunda atmosfera.</p>
+</section>
+<section id="sun-e-cloud-uma-mesma-função-duas-identidades" class="level2">
+<h2 class="anchored" data-anchor-id="sun-e-cloud-uma-mesma-função-duas-identidades">7. Sun e Cloud: uma mesma função, duas identidades</h2>
+<p>O <strong>Volto Já!</strong> possui dois temas visuais: <strong>Sun</strong> e <strong>Cloud</strong>.</p>
+<p>A questão passou a ser se essa diferenciação visual também poderia aparecer na identidade sonora.</p>
+<p>Para o tema Cloud, foi experimentada uma relação em uma região mais baixa:</p>
+<pre class="text"><code>G4 → C5</code></pre>
+<p>O resultado foi percebido como mais suave e acolhedor.</p>
+<p>Os artefatos passaram então a ser organizados como:</p>
+<pre class="text"><code>completion
+├── sun
+│   └── completion_v01.wav
+└── cloud
+    └── completion_v01.wav</code></pre>
+<p>Conceitualmente, entretanto, os dois arquivos representam o mesmo evento:</p>
+<pre class="text"><code>                  COMPLETION
+                  /        \
+                 /          \
+              SUN           CLOUD
+               ↓              ↓
+           C5 → E5        G4 → C5</code></pre>
+<p>A função comunicacional permanece a mesma: informar que o período terminou.</p>
+<p>O que muda é a maneira como esse evento é sonoramente apresentado.</p>
+<p>Essa experimentação também evidencia que a interpretação de um earcon não está necessariamente contida apenas no arquivo sonoro. Ela emerge da relação entre o som, o evento que representa e o contexto audiovisual em que ocorre.</p>
+</section>
+<section id="um-segundo-problema-o-som-da-interação" class="level2">
+<h2 class="anchored" data-anchor-id="um-segundo-problema-o-som-da-interação">8. Um segundo problema: o som da interação</h2>
+<p>Depois dos sons de conclusão, passei para um evento aparentemente mais simples:</p>
+<blockquote class="blockquote">
+<p>pressionar um botão ou ícone.</p>
+</blockquote>
+<p>Foi criado:</p>
+<pre class="text"><code>src/lab_generative_audio/earcons/interaction.py</code></pre>
+<p>A intenção era produzir um som muito breve e delicado.</p>
+<p>Inicialmente imaginei algo semelhante a um pequeno:</p>
+<pre class="text"><code>"plac"</code></pre>
+<p>O primeiro caminho foi utilizar uma síntese do tipo <code>soft_pluck</code>.</p>
+<p>Tecnicamente, o sinal era curto, possuía baixa amplitude e envelope controlado.</p>
+<p>Perceptivamente, entretanto, havia um problema.</p>
+<p>O resultado parecia um <strong>som de erro</strong>.</p>
+<p>Essa avaliação alterou o desenvolvimento.</p>
+<p>Não bastava diminuir o volume ou tornar o envelope matematicamente mais suave. Era necessário mudar a natureza do timbre.</p>
+</section>
+<section id="tentando-produzir-uma-pequena-onda" class="level2">
+<h2 class="anchored" data-anchor-id="tentando-produzir-uma-pequena-onda">9. Tentando produzir uma pequena onda</h2>
+<p>A tentativa seguinte abandonou o caráter excessivamente percussivo.</p>
+<p>A referência passou a ser algo mais sereno, semelhante a uma pequena onda.</p>
+<p>Foi experimentada uma combinação de:</p>
+<pre class="text"><code>senoide
+   +
+ruído
+   +
+filtro
+   +
+envelope</code></pre>
+<p>O ruído foi filtrado para retirar parte de seu conteúdo espectral e combinado a uma componente tonal.</p>
+<p>O objetivo era produzir um movimento sonoro mais macio.</p>
+<p>Novamente, entretanto, a avaliação perceptiva contrariou a intenção inicial.</p>
+<p>O resultado lembrava um pequeno <strong>choque elétrico</strong>.</p>
+<p>O sinal estava correto.</p>
+<p>O processamento estava funcionando.</p>
+<p>Mas a associação produzida durante a escuta estava distante da função pretendida.</p>
+</section>
+<section id="uma-tentativa-tonal-de-produzir-o-plaaack" class="level2">
+<h2 class="anchored" data-anchor-id="uma-tentativa-tonal-de-produzir-o-plaaack">10. Uma tentativa tonal de produzir o “plaaack”</h2>
+<p>A experiência seguinte voltou à ideia inicial do “plac”, mas eliminando o ruído.</p>
+<p>Foi criada uma versão mais arredondada utilizando uma frequência fundamental e uma quinta com menor intensidade.</p>
+<p>A intenção era produzir mais corpo tonal e reduzir o caráter eletrônico das experiências anteriores.</p>
+<p>O resultado melhorou algumas propriedades acústicas, mas permaneceu associado a um som de erro.</p>
+<p>Nesse momento, ficou evidente que o problema talvez não estivesse apenas nos parâmetros.</p>
+<p>A própria <strong>referência sonora</strong> precisava mudar.</p>
+</section>
+<section id="do-conceito-abstrato-para-uma-referência-material" class="level2">
+<h2 class="anchored" data-anchor-id="do-conceito-abstrato-para-uma-referência-material">11. Do conceito abstrato para uma referência material</h2>
+<p>Até esse ponto, a referência utilizada era essencialmente verbal:</p>
+<blockquote class="blockquote">
+<p>um som suave de botão.</p>
+</blockquote>
+<p>Expressões como “suave”, “delicado” ou “sereno” descrevem uma intenção, mas não determinam necessariamente uma estrutura acústica.</p>
+<p>A nova referência passou a ser muito mais concreta:</p>
+<blockquote class="blockquote">
+<p>um chocalho de bebê, mas muito breve.</p>
+</blockquote>
+<p>A mudança foi importante.</p>
+<p>Em vez de tentar produzir um tom agradável, passei a buscar características de um pequeno objeto físico.</p>
+<p>Foi criada então uma função:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>baby_rattle(...)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Dessa vez, o elemento principal deixou de ser uma senoide.</p>
+<p>O ponto de partida foi ruído:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>noise <span class="op">=</span> rng.normal(</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>    <span class="fl">0.0</span>,</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>    <span class="fl">1.0</span>,</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>    samples,</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>O ruído contém uma quantidade muito ampla de frequências. Por isso, ele foi submetido a um filtro passa-faixa.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>sos <span class="op">=</span> butter(</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>    <span class="dv">2</span>,</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>    [<span class="dv">700</span>, <span class="dv">2200</span>],</span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>    btype<span class="op">=</span><span class="st">"bandpass"</span>,</span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>    fs<span class="op">=</span>SAMPLE_RATE,</span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>    output<span class="op">=</span><span class="st">"sos"</span>,</span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>O filtro mantém principalmente uma região intermediária do espectro.</p>
+<p>Depois, pequenas pulsações foram utilizadas para sugerir o movimento dos elementos internos de um chocalho.</p>
+<p>O processo passou a ser aproximadamente:</p>
+<pre class="text"><code>ruído
+  ↓
+filtro passa-faixa
+  ↓
+modulação
+  ↓
+envelope
+  ↓
+normalização
+  ↓
+microchocalho</code></pre>
+<p>O som foi mantido deliberadamente curto:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>duration<span class="op">=</span><span class="fl">0.16</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>e com amplitude reduzida:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>amplitude<span class="op">=</span><span class="fl">0.045</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Dessa vez, a referência material aproximou o resultado da intenção comunicacional.</p>
+<p>O som foi adotado como primeira versão do earcon de interação.</p>
+</section>
+<section id="a-primeira-identidade-sonora" class="level2">
+<h2 class="anchored" data-anchor-id="a-primeira-identidade-sonora">12. A primeira identidade sonora</h2>
+<p>Ao final dessas iterações, o laboratório chegou a três artefatos principais:</p>
+<pre class="text"><code>outputs/earcons/
+│
+├── sun/
+│   └── completion_v01.wav
+│
+├── cloud/
+│   └── completion_v01.wav
+│
+└── ui/
+    └── button_press_v01.wav</code></pre>
+<p>As decisões podem ser resumidas da seguinte forma:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Evento</th>
+<th>Solução</th>
+<th>Intenção</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Conclusão — Sun</td>
+<td>C5 → E5</td>
+<td>clara e resolutiva</td>
+</tr>
+<tr class="even">
+<td>Conclusão — Cloud</td>
+<td>G4 → C5</td>
+<td>suave e acolhedora</td>
+</tr>
+<tr class="odd">
+<td>Interação de UI</td>
+<td>microchocalho</td>
+<td>breve, orgânico e delicado</td>
+</tr>
+</tbody>
+</table>
+<p>Esses sons foram congelados como <strong>versão 01</strong>.</p>
+<p>Isso não significa que sejam versões definitivas.</p>
+<p>A decisão de interromper temporariamente a experimentação também faz parte do processo.</p>
+<p>Ouvir repetidamente um arquivo WAV isolado não reproduz a experiência real da interface. A próxima etapa de avaliação deve ocorrer no contexto do aplicativo, considerando elementos como volume do dispositivo, frequência de repetição, relação com a animação e coexistência com os demais sons.</p>
+</section>
+<section id="testando-áudio-generativo-com-pytest" class="level2">
+<h2 class="anchored" data-anchor-id="testando-áudio-generativo-com-pytest">13. Testando áudio generativo com Pytest</h2>
+<p>O laboratório também recebeu testes automatizados.</p>
+<p>Durante a configuração inicial dos testes, apareceu o erro:</p>
+<pre class="text"><code>ModuleNotFoundError: No module named 'src'</code></pre>
+<p>O Pytest não estava encontrando corretamente os módulos do projeto.</p>
+<p>A configuração foi adicionada ao <code>pyproject.toml</code>:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode toml code-with-copy"><code class="sourceCode toml"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="kw">[tool.pytest.ini_options]</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="dt">testpaths</span> <span class="op">=</span> <span class="op">[</span><span class="st">"tests"</span><span class="op">]</span></span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a><span class="dt">pythonpath</span> <span class="op">=</span> <span class="op">[</span><span class="st">"."</span><span class="op">]</span></span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a><span class="dt">addopts</span> <span class="op">=</span> <span class="st">"-v"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Depois disso, a suíte pôde ser executada com:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run pytest</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>obtendo:</p>
+<pre class="text"><code>3 passed</code></pre>
+<p>Os testes verificam propriedades objetivas da geração dos sinais.</p>
+<p>Entre as características que podem ser verificadas programaticamente estão:</p>
+<pre class="text"><code>duração
+número de amostras
+amplitude
+dimensionalidade
+existência do sinal
+estrutura do artefato gerado</code></pre>
+<p>Entretanto, surgiu uma limitação particularmente interessante.</p>
+<p>O teste pode determinar se existe um sinal.</p>
+<p>Ele pode verificar sua amplitude.</p>
+<p>Pode verificar sua duração.</p>
+<p>Pode inclusive analisar propriedades espectrais.</p>
+<p>Mas ele não consegue determinar diretamente se aquele som será percebido como:</p>
+<pre class="text"><code>acolhedor
+sereno
+infantil
+agressivo
+erro
+choque elétrico</code></pre>
+<p>Essas categorias pertencem a outra camada de avaliação.</p>
+</section>
+<section id="validação-técnica-e-avaliação-perceptiva" class="level2">
+<h2 class="anchored" data-anchor-id="validação-técnica-e-avaliação-perceptiva">14. Validação técnica e avaliação perceptiva</h2>
+<p>O desenvolvimento dos earcons acabou evidenciando duas formas diferentes de avaliação.</p>
+<p>A primeira é técnica:</p>
+<pre class="text"><code>Sinal
+  ↓
+Existe?
+  ↓
+Possui duração correta?
+  ↓
+Amplitude está dentro dos limites?
+  ↓
+WAV foi produzido corretamente?</code></pre>
+<p>A segunda é perceptiva:</p>
+<pre class="text"><code>Som
+  ↓
+Como é percebido?
+  ↓
+Produz a associação pretendida?
+  ↓
+É coerente com o evento?
+  ↓
+É coerente com a interface?</code></pre>
+<p>Durante o laboratório, vários sinais passaram pela primeira avaliação e falharam na segunda.</p>
+<p>O <code>soft_pluck</code> funcionava.</p>
+<p>A pequena onda sintética funcionava.</p>
+<p>O <code>soft_plack</code> funcionava.</p>
+<p>Mas “funcionar” computacionalmente não significava atender à intenção comunicacional.</p>
+<p>Foi somente quando a referência mudou para um objeto reconhecível — o chocalho — que o resultado se aproximou do comportamento desejado.</p>
+<p>Isso transforma o processo em um ciclo:</p>
+<pre class="text"><code>Intenção
+   ↓
+Modelagem
+   ↓
+Síntese
+   ↓
+Sinal
+   ↓
+Validação técnica
+   ↓
+Escuta
+   ↓
+Avaliação perceptiva
+   │
+   ├── adequada ──────→ versão
+   │
+   └── inadequada
+           ↓
+     nova referência
+           ↓
+      novos parâmetros
+           ↓
+         síntese</code></pre>
+</section>
+<section id="do-áudio-generativo-ao-design-sonoro-procedural" class="level2">
+<h2 class="anchored" data-anchor-id="do-áudio-generativo-ao-design-sonoro-procedural">15. Do áudio generativo ao design sonoro procedural</h2>
+<p>Inicialmente, este laboratório parecia tratar principalmente da geração de arquivos WAV com Python.</p>
+<p>Durante o desenvolvimento, entretanto, o problema mostrou-se mais amplo.</p>
+<p>Uma frequência é um parâmetro.</p>
+<p>Uma duração é um parâmetro.</p>
+<p>Um filtro possui parâmetros.</p>
+<p>Um envelope também pode ser descrito matematicamente.</p>
+<p>Mas o objetivo final não era produzir frequências, filtros ou envelopes.</p>
+<p>Era produzir um <strong>evento sonoro capaz de desempenhar uma função dentro de uma interface</strong>.</p>
+<p>O fluxo, portanto, não termina na geração do sinal:</p>
+<pre class="text"><code>Parâmetros computacionais
+          ↓
+     propriedades
+       acústicas
+          ↓
+       percepção
+          ↓
+      significado
+          ↓
+função na interface</code></pre>
+<p>Essa relação também ajuda a explicar por que pequenas alterações de síntese podem modificar substancialmente a interpretação de um som.</p>
+<p>Um sinal pode ser curto e de baixa amplitude e ainda parecer um erro.</p>
+<p>Pode possuir envelope suave e ainda lembrar um choque elétrico.</p>
+<p>Da mesma forma, um fragmento de ruído cuidadosamente filtrado pode produzir uma associação mais acolhedora do que uma sequência tonal harmonicamente organizada.</p>
+</section>
+<section id="um-artefato-computacional-e-comunicacional" class="level2">
+<h2 class="anchored" data-anchor-id="um-artefato-computacional-e-comunicacional">16. Um artefato computacional e comunicacional</h2>
+<p>Os arquivos WAV resultantes deste laboratório podem ser vistos como artefatos computacionais.</p>
+<p>Eles são produzidos a partir de código, parâmetros, funções matemáticas e processamento digital de sinais.</p>
+<p>Mas são também artefatos comunicacionais.</p>
+<pre class="text"><code>Código
+  ↓
+Sinal
+  ↓
+Som
+  ↓
+Percepção
+  ↓
+Significado
+  ↓
+Interação</code></pre>
+<p>É justamente nessa passagem entre o sinal produzido pela máquina e o significado construído durante a interação que o experimento se torna particularmente interessante.</p>
+<p>No laboratório anterior, de Machine Learning, o fluxo podia ser resumido aproximadamente como:</p>
+<pre class="text"><code>dados
+  ↓
+transformação
+  ↓
+modelo
+  ↓
+previsão
+  ↓
+métricas
+  ↓
+visualização</code></pre>
+<p>Neste laboratório, a estrutura assume outra forma:</p>
+<pre class="text"><code>intenção
+  ↓
+parâmetros
+  ↓
+síntese
+  ↓
+sinal
+  ↓
+percepção
+  ↓
+avaliação
+  ↓
+nova iteração</code></pre>
+<p>Nos dois casos existe um fluxo computacional.</p>
+<p>Mas, no áudio generativo, uma parte importante da avaliação retorna necessariamente ao domínio perceptivo.</p>
+<p>O resultado não é apenas aquilo que o algoritmo gera.</p>
+<p>É também aquilo que se escuta.</p>
+</section>
+<section id="reproduzindo-o-laboratório" class="level2">
+<h2 class="anchored" data-anchor-id="reproduzindo-o-laboratório">Reproduzindo o laboratório</h2>
+<p>O código-fonte deste experimento está disponível no repositório <strong>Python Especialista</strong>, no diretório: <a href="https://github.com/danicarvalhomf/python-especialista/tree/main/labs/lab-generative-audio">https://github.com/danicarvalhomf/python-especialista/tree/main/labs/lab-generative-audio</a></p>
+<pre class="text"><code>labs/lab-generative-audio</code></pre>
+<p>Para configurar o ambiente, gerar os arquivos de áudio e executar os testes, consulte o <code>README.md</code> do laboratório.</p>
+<p>Os arquivos WAV são produzidos pelo próprio código e armazenados em <code>outputs/earcons/</code>, permitindo reproduzir os experimentos e modificar os parâmetros utilizados na síntese.</p>
+</section>
+<section id="para-conhecer-mais-sobre-áudio-digital" class="level2">
+<h2 class="anchored" data-anchor-id="para-conhecer-mais-sobre-áudio-digital">Para conhecer mais sobre áudio digital</h2>
+<p>Este laboratório parte de alguns conceitos fundamentais de áudio digital, como amostragem, representação numérica do sinal, PCM e arquivos WAV, que não foram aprofundados neste texto. Para quem quiser conhecer melhor esses fundamentos e sua relação com a circulação do áudio em ambientes digitais, o livro O Áudio na Internet está disponível para download gratuito no site <a href="https://www.audionainternet.com.br/2016/04/download-gratuito-do-livro.html">Áudio na Internet — Download gratuito do livro</a>.</p>
+</section>
+<section id="uso-do-áudio-generativo" class="level2">
+<h2 class="anchored" data-anchor-id="uso-do-áudio-generativo">Uso do áudio generativo</h2>
+<p>A primeira versão da identidade sonora contempla três situações:</p>
+<pre class="text"><code>Sun completion
+Cloud completion
+UI interaction</code></pre>
+<p>A etapa seguinte não foi, necessariamente, adicionar novos algoritmos de síntese.</p>
+<p>Os earcons precisaram ser incorporados ao <strong>Volto Já!</strong> e avaliados no contexto em que efetivamente serão utilizados.</p>
+<p>Essa etapa permitiu observar aspectos que não aparecem quando o WAV é escutado isoladamente:</p>
+<ul>
+<li>relação entre som e animação;</li>
+<li>intensidade percebida nos alto-falantes de um smartphone;</li>
+<li>comportamento quando um botão é pressionado repetidamente;</li>
+<li>diferença entre os temas Sun e Cloud;</li>
+<li>coerência entre os diferentes eventos sonoros;</li>
+<li>necessidade de ajustes de duração, amplitude e timbre.</li>
+</ul>
+<p>A partir dessa avaliação, os parâmetros pode retornar ao laboratório para uma nova iteração.</p>
+<pre class="text"><code>Python
+   ↓
+Earcon
+   ↓
+Aplicativo
+   ↓
+Experiência
+   ↓
+Avaliação
+   ↓
+Python</code></pre>
+<p>O áudio generativo passa, assim, a integrar não apenas uma etapa de produção de assets, mas um processo iterativo entre <strong>síntese computacional, design sonoro e experiência de interação</strong>.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const a = window.document.createElement('a');
+      a.classList.add('top-right');
+      a.classList.add('quarto-color-scheme-toggle');
+      a.href = "";
+      a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      a.appendChild(i);
+      window.document.body.appendChild(a);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/danicarvalhomf\.github\.io\/python-especialista\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

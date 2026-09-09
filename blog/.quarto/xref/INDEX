@@ -25,5 +25,8 @@
   },
   "posts/005-pipeline-ml/index.qmd": {
     "index.html": "122b9738"
+  },
+  "posts/006-audio-generative/index.qmd": {
+    "index.html": "fad14cb9"
   }
 }
